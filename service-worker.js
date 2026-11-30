@@ -1,50 +1,24 @@
-const CACHE_NAME = 'shop188-v2';
-const urlsToCache = [
-  './',
-  './index.html',
-  './manifest.json',
-  './icon.png'
-];
-
-// Установка Service Worker
-self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => {
-        console.log('✅ Кэширование файлов...');
-        return cache.addAll(urlsToCache.map(url => new URL(url, location.href).href));
-      })
-      .then(() => self.skipWaiting())
-  );
+const CACHE_NAME='shop188-daily-v3';
+const FILES=['./','./index.html','./manifest.json','./icon.png','./daily.css','./daily-core.js','./daily-storage.js','./daily-app.js'];
+self.addEventListener('install',event=>{
+ event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(FILES.map(url=>new Request(url,{cache:'reload'})))));
 });
-
-// Перехват запросов
-self.addEventListener('fetch', event => {
-  event.respondWith(
-    caches.match(event.request)
-      .then(response => {
-        if (response) {
-          return response;
-        }
-        return fetch(event.request).catch(error => {
-          console.log('❌ Ошибка загрузки:', error);
-          return new Response('Offline');
-        });
-      })
-  );
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+self.addEventListener('message',event=>{
+ if(event.data?.type!=='APPLY_UPDATE')return;
+ event.waitUntil((async()=>{
+  const tabs=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  if(tabs.filter(t=>t.url.startsWith(self.registration.scope)).length>1){event.ports[0]?.postMessage('BUSY');return;}
+  event.ports[0]?.postMessage('OK');await self.skipWaiting();
+ })());
 });
-
-// Активация
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(cacheNames => {
-      return Promise.all(
-        cacheNames.map(cacheName => {
-          if (cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
-  );
+self.addEventListener('fetch',event=>{
+ const url=new URL(event.request.url);
+ if(event.request.method!=='GET'||url.origin!==self.location.origin||!url.href.startsWith(self.registration.scope))return;
+ event.respondWith((async()=>{
+  const cache=await caches.open(CACHE_NAME),hit=await cache.match(event.request);
+  if(hit)return hit;
+  try{return await fetch(event.request);}
+  catch(error){return event.request.mode==='navigate' ? (await cache.match('./index.html'))||Response.error():Response.error();}
+ })());
 });

@@ -1,0 +1,24 @@
+name: Daily ledger tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check JavaScript syntax
+        run: |
+          node --check daily-core.js
+          node --check daily-storage.js
+          node --check daily-app.js
+          node --check service-worker.js
+      - name: Test dated records and offline behavior
+        env:
+          TZ: Europe/Samara
+        run: |
+          node tests/daily.test.cjs
+          node tests/ui.test.cjs
+          node tests/worker.test.cjs
