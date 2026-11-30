@@ -22,3 +22,15 @@ jobs:
           node tests/daily.test.cjs
           node tests/ui.test.cjs
           node tests/worker.test.cjs
+      - name: Install browser test tools
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Test real browser with network disabled
+        run: node tests/offline-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: offline-mobile-check
+          path: offline-mobile.png
+          if-no-files-found: ignore
