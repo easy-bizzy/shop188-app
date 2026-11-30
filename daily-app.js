@@ -11,9 +11,16 @@ function notice(message){$('notice').textContent=message;$('notice').hidden=!mes
 function fail(error){$('failure-text').textContent=error.message;$('failure').hidden=false;$('workspace').hidden=true;}
 function save(next){try{data=store.write(next);}catch(e){fail(e);throw e;}}
 function download(text,name,type='application/json'){
+ if(window.AndroidFiles){
+  return new Promise((resolve,reject)=>{
+   if(window.onAndroidFileSaved)return reject(Error('Сначала завершите сохранение предыдущего файла'));
+   window.onAndroidFileSaved=ok=>{delete window.onAndroidFileSaved;ok?resolve():reject(Error('Сохранение файла отменено или не удалось'));};
+   try{window.AndroidFiles.saveText(text,name,type);}catch(e){delete window.onAndroidFileSaved;reject(e);}
+  });
+ }
  const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
-function backup(){download(JSON.stringify({format:'shop188-daily',version:3,exportedAt:new Date().toISOString(),data},null,2),'norms188-backup-'+core.today()+'.json');}
+function backup(){return download(JSON.stringify({format:'shop188-daily',version:3,exportedAt:new Date().toISOString(),data},null,2),'norms188-backup-'+core.today()+'.json');}
 function matching(item){return item.values.map((value,index)=>({value,index,date:item.dates[index]})).filter(e=>undatedMode?e.date===null:e.date===$('work-date').value);}
 function render(){
  const unknown=data.reduce((n,t)=>n+t.dates.filter(d=>d===null).length,0);
@@ -96,12 +103,12 @@ async function restore(file){
  try{
   const parsed=JSON.parse(await file.text());const next=core.normalize(Array.isArray(parsed)?parsed:parsed.data);
   if(!confirm('Заменить текущую историю содержимым файла? Сначала будет скачана резервная копия текущих записей.'))return;
-  backup();save(next);render();renderReport();notice('История восстановлена из файла.');
+  await backup();save(next);render();renderReport();notice('История восстановлена из файла.');
  }catch(e){notice('Восстановление не выполнено: '+e.message);}
  finally{$('restore').value='';}
 }
 async function updates(){
- if(!('serviceWorker' in navigator))return;
+ if(window.AndroidFiles || !('serviceWorker' in navigator))return;
  let registration,applying=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(applying)location.reload();else notice('Доступна новая версия. Закройте все окна приложения и откройте снова.');});
  try{
@@ -122,7 +129,7 @@ async function updates(){
   const check=()=>{if(navigator.onLine)registration.update().catch(()=>{});};window.addEventListener('online',check);check();
  }catch(e){notice('Пока не удалось загрузить офлайн-копию приложения: '+e.message);}
 }
-$('recovery').onclick=()=>download(JSON.stringify(store.recovery(),null,2),'norms188-recovery.json');
+$('recovery').onclick=async()=>{try{await download(JSON.stringify(store.recovery(),null,2),'norms188-recovery.json');}catch(e){$('failure-text').textContent=e.message;}};
 try{data=store.open();}catch(e){fail(e);return;}
 $('work-date').value=core.today();const week=core.week(core.today());$('report-from').value=week.from;$('report-to').value=week.to;
 $('work-date').onchange=()=>{if(core.validDate($('work-date').value)){undatedMode=false;render();}else notice('Укажите корректную дату');};
@@ -135,9 +142,9 @@ $('report-build').onclick=renderReport;
 $('report-from').onchange=renderReport;$('report-to').onchange=renderReport;
 $('report-day').onclick=()=>{try{const date=selectedDate();$('report-from').value=date;$('report-to').value=date;renderReport();}catch(e){notice(e.message);}};
 $('report-week').onclick=()=>{try{const w=core.week(selectedDate());$('report-from').value=w.from;$('report-to').value=w.to;renderReport();}catch(e){notice(e.message);}};
-$('csv').onclick=()=>{renderReport();if(report)download(core.csv(report),'norms188-'+report.from+'_'+report.to+'.csv','text/csv;charset=utf-8');};
-$('print-report').onclick=()=>{renderReport();if(report)window.print();};
-$('backup').onclick=backup;$('restore').onchange=e=>restore(e.target.files[0]);$('sync').onclick=sync;
+$('csv').onclick=async()=>{renderReport();if(report)try{await download(core.csv(report),'norms188-'+report.from+'_'+report.to+'.csv','text/csv;charset=utf-8');}catch(e){notice(e.message);}};
+$('print-report').onclick=()=>{renderReport();if(report){if(window.AndroidFiles)window.AndroidFiles.printReport();else window.print();}};
+$('backup').onclick=async()=>{try{await backup();}catch(e){notice(e.message);}};$('restore').onchange=e=>restore(e.target.files[0]);$('sync').onclick=sync;
 window.addEventListener('online',status);window.addEventListener('offline',status);
 render();renderReport();status();updates();
 })();
