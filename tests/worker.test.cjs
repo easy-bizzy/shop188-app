@@ -9,7 +9,7 @@ class URL {constructor(url){this.origin=/^https?:\/\/[^/]+/.exec(url)[0];this.hr
 const Response={error:()=>({error:true})};
 new Function('self','caches','Request','URL','Response','fetch',source)(self,caches,Request,URL,Response,async()=>{throw Error('offline');});
 const event={waitUntil:p=>lastPromise=p};handlers.install(event);await lastPromise;
-if(assets.size!==8 || skips!==0)throw Error('Install failed');
+if(assets.size!==12 || skips!==0)throw Error('Install failed');
 handlers.activate(event);await lastPromise;if(deleted)throw Error('Deleted shared caches');
 const fetchEvent=request=>{let response;handlers.fetch({request,respondWith:p=>response=p});return response;};
 const nav=await fetchEvent({url:'https://example.test/shop188-app/?offline=1',method:'GET',mode:'navigate'});
