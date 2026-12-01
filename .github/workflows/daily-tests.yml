@@ -37,5 +37,7 @@ jobs:
         if: always()
         with:
           name: offline-mobile-check
-          path: offline-mobile.png
+          path: |
+            offline-mobile.png
+            volume-mobile.png
           if-no-files-found: ignore

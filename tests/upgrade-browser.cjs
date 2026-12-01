@@ -8,8 +8,8 @@ const server=http.createServer((req,res)=>{
  const file=path.resolve(root,name);if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
  try{
   let body=version===1&&old[name]?old[name]:fs.readFileSync(file);
-  if(version===3&&name==='service-worker.js')body=String(body).replace("shop188-daily-v3-1","shop188-upgrade-test");
-  if(version===3&&name==='index.html')body=String(body).replace('Версия 3.1','Версия 4 — проверка');
+  if(version===3&&name==='service-worker.js')body=String(body).replace("shop188-daily-v3-2","shop188-upgrade-test");
+  if(version===3&&name==='index.html')body=String(body).replace('Версия 3.2','Версия 4 — проверка');
   res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png'})[path.extname(file)]||'application/octet-stream');
   res.setHeader('Cache-Control','no-store');res.end(body);
  }catch(e){res.writeHead(404).end();}
@@ -29,7 +29,7 @@ const server=http.createServer((req,res)=>{
   await page.close();
   await new Promise(resolve=>setTimeout(resolve,1500));
   page=await context.newPage();await page.goto(url);
-  await page.getByText('Версия 3.1 · Данные сохраняются на этом устройстве').waitFor();
+  await page.getByText('Версия 3.2 · Данные сохраняются на этом устройстве').waitFor();
   assert.equal(await page.evaluate(()=>localStorage.getItem('shop188_data:before-daily-v3')),raw);
   assert.equal(await page.evaluate(()=>localStorage.getItem('shop188_data')),raw);
   await page.locator('#work-date').fill('2026-12-03');await page.locator('#work-date').dispatchEvent('change');

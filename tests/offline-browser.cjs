@@ -52,6 +52,19 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('shop188_data'))[0].dates),['2026-12-02','2026-12-03']);
   assert.deepEqual(errors,[]);
   await page.screenshot({path:path.join(root,'offline-mobile.png'),fullPage:true});
+
+  await page.evaluate(()=>localStorage.setItem('shop188_data',JSON.stringify(ShopDaily.fresh())));
+  await page.reload();await page.locator('#work-date').fill('2026-12-03');await page.locator('#work-date').dispatchEvent('change');
+  await page.locator('#search').fill('БПЛА');
+  for(const i of [0,1]){await page.locator('.card .input-group input').nth(i).fill('10');await page.locator('.card .input-group button').nth(i).click();}
+  await page.locator('#report-day').click();
+  assert.equal(await page.locator('.card .total').filter({hasText:'13 ед.'}).count(),2);
+  assert.match(await page.locator('.volume-total').innerText(),/7,5/);
+  const boxRaw=await page.evaluate(()=>JSON.parse(localStorage.getItem('shop188_data')).filter(t=>t.id===22||t.id===23).map(t=>t.values));
+  assert.deepEqual(boxRaw,[[10],[10]]);
+  await page.screenshot({path:path.join(root,'volume-mobile.png'),fullPage:true});
+  console.log('PASS offline box input 10 to 13, raw values unchanged, both operations total 7.5 tonnes');
+
   console.log('PASS Chromium offline reload, selected-day entry, legacy preservation, CSV download, date assignment, report and persistence');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());

@@ -6,7 +6,8 @@ function fakeEnvironment(raw){
  class Element {
   constructor(tag='div'){this.tagName=tag;this.children=[];this.value='';this.hidden=false;this.disabled=false;this.textContent='';this.innerHTML='';}
   append(...nodes){this.children.push(...nodes);}
-  replaceChildren(...nodes){this.children=[...nodes];}
+  set textContent(value){this._text=String(value);this.children=[];}
+  get textContent(){return this._text;}
   setAttribute(k,v){this[k]=v;}
   get childElementCount(){return this.children.length;}
   remove(){}
@@ -30,6 +31,7 @@ const group=env.elements.cards.children[0].children[0];
 group.children[0].value='12';group.children[1].onclick();
 const saved=JSON.parse(env.map.get('shop188_data'));
 check(saved[0].values[0]===5 && saved[0].dates[0]===null,'legacy stays undated');
+check(env.elements.cards.children.length===1,'rerender clears cards without replaceChildren');
 check(saved[0].values[1]===12 && saved[0].dates[1]==='2026-12-03','selected date persists');
 env.elements['report-day'].onclick();
 check(env.elements['report-output'].innerHTML.includes('12'),'daily report UI');
@@ -39,6 +41,13 @@ const reloaded=fakeEnvironment(env.map.get('shop188_data'));
 check(reloaded.map.get('shop188_data')===env.map.get('shop188_data'),'reload leaves stored history');
 const invalid=fakeEnvironment('{broken');
 check(!invalid.elements.failure.hidden && invalid.elements.workspace.hidden,'corrupt state blocks input');
-return ['offline UI initialization','legacy bucket shown','selected day add/save','daily report controls','weekly range controls','reload persistence','corrupt data blocking'];
+
+const boxes=fakeEnvironment(JSON.stringify([{id:23,name:'10-300 Укладка БПЛА',time:0.25,values:[10],dates:['2026-12-03'],syncedLength:1}]));
+boxes.elements['work-date'].value='2026-12-03';boxes.elements['work-date'].onchange();boxes.elements['report-day'].onclick();
+check(boxes.elements.cards.children[0].children.some(e=>e.textContent.includes('13 ед.')),'box card accounted units');
+check(boxes.elements['report-output'].innerHTML.includes('3,75'),'report actual tonnes');
+check(boxes.elements['report-output'].innerHTML.includes('10 ящ.'),'report preserves actual entered count');
+
+return ['box quantities and tonnes','offline UI initialization','legacy bucket shown','selected day add/save','daily report controls','weekly range controls','reload persistence','corrupt data blocking'];
 })();
 console.log('PASS',results.join(', '));

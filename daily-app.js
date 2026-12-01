@@ -28,8 +28,9 @@ function render(){
  $('legacy-note').hidden=!undatedMode;
  $('day-heading').textContent=undatedMode?'Старые записи без даты':'Записи за '+displayDate($('work-date').value);
  const entries=data.flatMap(matching);
- $('day-summary').textContent='Записей: '+entries.length;
- const search=$('search').value.toLocaleLowerCase().trim(),cards=$('cards');cards.replaceChildren();
+ const dayVolume=core.volumeTotals(data.map(item=>{const selected=matching(item);return {...core.volume(item,selected.map(e=>e.value)),entries:selected.length};}));
+ $('day-summary').textContent='Записей: '+entries.length+' · Общий объём работ: ≈ '+format(dayVolume.tonnes)+' т'+(dayVolume.unweighed?' · Без веса: '+dayVolume.unweighed+' записей':'');
+ const search=$('search').value.toLocaleLowerCase().trim(),cards=$('cards');cards.textContent='';
  for(const item of data){
   if(search && !(item.id+' '+item.name).toLocaleLowerCase().includes(search))continue;
   const values=matching(item);if(undatedMode && !values.length)continue;
@@ -37,17 +38,19 @@ function render(){
   card.innerHTML='<h3>№'+item.id+' · '+esc(item.name)+'</h3><p class="muted">Норма времени: '+format(item.time)+'</p>';
   if(!undatedMode){
    const group=document.createElement('div');group.className='input-group';
-   const input=document.createElement('input');input.type='number';input.min='0';input.step='any';input.inputMode='decimal';input.placeholder='Количество';input.setAttribute('aria-label','Количество: '+item.name);
+   const input=document.createElement('input');input.type='number';input.min='0';input.step='any';input.inputMode='decimal';input.placeholder=core.isBoxTask(item)?'Ящиков, шт.':'Количество';input.setAttribute('aria-label',(core.isBoxTask(item)?'Количество ящиков: ':'Количество: ')+item.name);
    const add=document.createElement('button');add.className='primary';add.textContent='Добавить';
    const submit=()=>{if(busy)return;try{save(core.change(data,item.id,null,input.value,$('work-date').value));notice('Сохранено за '+displayDate($('work-date').value));render();renderReport();}catch(e){notice(e.message);}};
    add.onclick=submit;input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submit();}};group.append(input,add);card.append(group);
   }
-  const total=document.createElement('p');total.className='total';total.textContent='Количество: '+format(core.sum(values.map(v=>v.value)));card.append(total);
+  const total=document.createElement('p');total.className='total';const measured=core.volume(item,values.map(v=>v.value));total.textContent=measured.boxes?'Введено: '+format(measured.quantity)+' ящ. · Учёт: '+format(measured.units)+' ед.':'Количество: '+format(measured.quantity);card.append(total);
+  const mass=document.createElement('p');mass.className='mass-note';mass.textContent=measured.tonnes===null?'Вес не указан — тоннаж не рассчитывается.':'Объём: '+(measured.boxes?'':'≈ ')+format(measured.tonnes)+' т · '+format(measured.unitKg)+' кг/'+(measured.boxes?'ящик':'ед. в среднем');card.append(mass);
+  if(measured.boxes){const hint=document.createElement('p');hint.className='box-rule';hint.textContent='Каждая запись: ящики × 375 ÷ 300, округляем вверх. Например, 10 ящиков → 13 учётных ед.; масса 3,75 т.';card.append(hint);}
   if(values.length){
    const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Записи ('+values.length+') · изменить / указать дату';details.append(summary);
    for(const entry of values){
     const row=document.createElement('div');row.className='entry';
-    const qLabel=document.createElement('label');qLabel.textContent='Количество';
+    const qLabel=document.createElement('label');qLabel.textContent=core.isBoxTask(item)?'Ящиков, шт.':'Количество';
     const q=document.createElement('input');q.type='number';q.step='any';q.value=entry.value;qLabel.append(q);
     const dLabel=document.createElement('label');dLabel.textContent='Дата';
     const d=document.createElement('input');d.type='date';d.value=entry.date||'';dLabel.append(d);
@@ -65,14 +68,14 @@ function render(){
  const pending=core.syncRows(data).length;$('sync-count').textContent='Работ с изменениями для отправки: '+pending;
 }
 function table(rows,details=false){
- return '<div class="table-wrap"><table><thead><tr><th>Работа</th><th class="num">Количество</th><th class="num">Норма</th><th class="num">Расчёт по норме</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>№'+r.id+' · '+esc(r.name)+(details?'<div class="muted">Записей: '+r.entries+'</div>':'')+'</td><td class="num">'+format(r.quantity)+'</td><td class="num">'+format(r.time)+'</td><td class="num">'+format(r.norm)+'</td></tr>').join('')+'</tbody></table></div>';
+ return '<div class="table-wrap"><table><thead><tr><th>Работа</th><th class="num">Учёт, ед.</th><th class="num">Объём, т</th><th class="num">По норме</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>№'+r.id+' · '+esc(r.name)+'<div class="muted">Норма: '+format(r.time)+(r.unitKg===null?'':'; '+(r.boxes?'':'≈ ')+format(r.unitKg)+' кг/'+(r.boxes?'ящ.':'ед.'))+'</div>'+(details?'<div class="muted">Записей: '+r.entries+'</div>':'')+'</td><td class="num">'+format(r.units)+(r.boxes?'<div class="muted">'+format(r.quantity)+' ящ.</div>':'')+'</td><td class="num">'+(r.tonnes===null?'—':(r.boxes?'':'≈ ')+format(r.tonnes))+'</td><td class="num">'+format(r.norm)+'</td></tr>').join('')+'</tbody></table></div>';
 }
 function renderReport(){
  try{
   report=core.report(data,$('report-from').value,$('report-to').value);
   $('report-range').textContent=displayDate(report.from)+' — '+displayDate(report.to)+' (включительно)';
-  $('report-warning').textContent=report.undated?'Вне отчёта: '+report.undated+' старых записей без даты. Укажите им даты в разделе «Без даты».':'';
-  $('report-output').innerHTML=report.rows.length?table(report.rows,true)+'<p><b>Всего записей: '+report.entries+' · Итог по нормам: '+format(report.norm)+'</b></p><p class="muted">Расчёт по норме = количество × норма времени. Количества разных видов работ показаны отдельно.</p><h3>По дням</h3>'+report.daily.map(day=>'<h3>'+displayDate(day.date)+'</h3>'+table(day.rows)).join(''):'За этот период записей нет.';
+  $('report-warning').textContent=(report.undated?'Вне отчёта: '+report.undated+' старых записей без даты. Укажите им даты в разделе «Без даты». ':'')+(report.unweighed?'Без расчёта тоннажа: '+report.unweighed+' записей с неуказанным весом.':'');
+  $('report-output').innerHTML=report.rows.length?table(report.rows,true)+'<p><b>Всего записей: '+report.entries+' · Итог по нормам: '+format(report.norm)+'</b></p><p class="volume-total">Общий объём работ: ≈ '+format(report.tonnes)+' т</p><p class="muted">Вес обычной единицы — среднее границ диапазона. №22/23: 375 кг на ящик; учёт каждой записи округляется вверх после деления массы на 300. По норме = учётные единицы × норма времени. Один груз учитывается отдельно в каждой операции.</p><h3>По дням</h3>'+report.daily.map(day=>'<h3>'+displayDate(day.date)+'</h3><p class="muted">Объём работ: ≈ '+format(day.tonnes)+' т'+(day.unweighed?'; без веса: '+day.unweighed+' записей':'')+'</p>'+table(day.rows)).join(''):'За этот период записей нет.';
   $('csv').disabled=false;$('print-report').disabled=false;
  }catch(e){report=null;$('report-output').textContent=e.message;$('report-range').textContent='';$('report-warning').textContent='';$('csv').disabled=true;$('print-report').disabled=true;}
 }
@@ -84,7 +87,7 @@ async function sync(){
  if(busy)return;
  const rows=core.syncRows(data);if(!rows.length)return notice('Нет изменений для отправки.');
  if(!navigator.onLine)return notice('Для Google нужен интернет. Дневной учёт и отчёты работают без него.');
- if(!confirm('Отправить общие суммы по '+rows.length+' видам работ в прежнюю Google Таблицу? Даты в неё не передаются.'))return;
+ if(!confirm('Отправить общие суммы по '+rows.length+' видам работ в прежнюю Google Таблицу? №22/23 отправляются в учётных единицах по 300 кг. Даты в неё не передаются.'))return;
  const snapshot=JSON.stringify(data);lock(true);
  try{
   await fetch(GOOGLE_SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:rows})});

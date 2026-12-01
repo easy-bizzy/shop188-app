@@ -230,7 +230,9 @@ function normalize(input) {
   const dates=item.dates===undefined ? item.values.map(()=>null) : item.dates;
   if(!Array.isArray(dates) || dates.length!==item.values.length || dates.some(d=>d!==null && !validDate(d))) throw Error('Даты записей не соответствуют количествам');
   const length=Number.isInteger(item.syncedLength) && item.syncedLength>=0 ? item.syncedLength : 0;
-  return {...item,values:[...item.values],dates:[...dates],syncedLength:Math.min(length,item.values.length),needsFullUpdate:!!item.needsFullUpdate || length>item.values.length};
+  const boxes=item.id===22 || item.id===23;
+  const recalculate=boxes && item.countingRule!=='boxes375-ceil300-v1' && item.values.length>0;
+  return {...item,...(boxes?{countingRule:'boxes375-ceil300-v1'}:{}),values:[...item.values],dates:[...dates],syncedLength:Math.min(length,item.values.length),needsFullUpdate:!!item.needsFullUpdate || length>item.values.length || recalculate};
  });
 }
 function fresh() {return normalize(defaults);}
@@ -253,6 +255,22 @@ function remove(data,taskId,index) {
  item.values.splice(index,1);item.dates.splice(index,1);item.syncedLength=0;item.needsFullUpdate=true;return next;
 }
 function sum(values) {return values.reduce((s,v)=>s+Number(v),0);}
+// Weight estimates are derived; entered values and historical dates are never rewritten.
+function averageWeightKg(task) {
+ const match=/^\s*(\d+(?:[.,]\d+)?)\s*[-–—]\s*(\d+(?:[.,]\d+)?)(?:\s|$)/.exec(task.name);
+ if(!match)return null;
+ const low=Number(match[1].replace(',','.')),high=Number(match[2].replace(',','.'));
+ return low>=0 && high>=low ? (low+high)/2 : null;
+}
+function isBoxTask(task) {return task.id===22 || task.id===23;}
+function accounted(task,value) {return isBoxTask(task)?Math.ceil(Number(value)*375/300):Number(value);}
+function volume(task,values=task.values) {
+ const boxes=isBoxTask(task),unitKg=boxes?375:averageWeightKg(task),count=sum(values);
+ return {unitKg,quantity:count,units:sum(values.map(v=>accounted(task,v))),tonnes:unitKg===null?null:count*unitKg/1000,boxes};
+}
+function volumeTotals(rows) {
+ return {tonnes:rows.reduce((n,r)=>n+(r.tonnes===null?0:r.tonnes),0),unweighed:rows.filter(r=>r.tonnes===null).reduce((n,r)=>n+r.entries,0)};
+}
 function report(data,from,to) {
  dateRequired(from);dateRequired(to);if(from>to) throw Error('Дата начала должна быть не позже даты окончания');
  const rows=[],days=new Map();let undated=0;
@@ -263,15 +281,15 @@ function report(data,from,to) {
    if(date<from || date>to) return;
    const q=Number(value);selected.push(q);
    if(!days.has(date)) days.set(date,[]);
-   days.get(date).push({id:task.id,name:task.name,quantity:q,time:task.time,norm:q*task.time});
+   days.get(date).push({id:task.id,name:task.name,...volume(task,[q]),time:task.time,norm:accounted(task,q)*task.time});
   });
-  if(selected.length) rows.push({id:task.id,name:task.name,values:selected,entries:selected.length,quantity:sum(selected),time:task.time,norm:sum(selected)*task.time});
+  if(selected.length) {const v=volume(task,selected);rows.push({id:task.id,name:task.name,values:selected,entries:selected.length,...v,time:task.time,norm:v.units*task.time});}
  }
  const daily=[...days.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([date,entries])=>{
-  const grouped=new Map();for(const e of entries){if(!grouped.has(e.id))grouped.set(e.id,{...e,quantity:0,norm:0,entries:0});const row=grouped.get(e.id);row.quantity+=e.quantity;row.norm+=e.norm;row.entries++;}
-  return {date,rows:[...grouped.values()]};
+  const grouped=new Map();for(const e of entries){if(!grouped.has(e.id))grouped.set(e.id,{...e,quantity:0,units:0,tonnes:e.tonnes===null?null:0,norm:0,entries:0});const row=grouped.get(e.id);row.quantity+=e.quantity;row.units+=e.units;if(row.tonnes!==null)row.tonnes+=e.tonnes;row.norm+=e.norm;row.entries++;}
+  const dayRows=[...grouped.values()];return {date,rows:dayRows,...volumeTotals(dayRows)};
  });
- return {from,to,rows,daily,undated,entries:rows.reduce((n,r)=>n+r.entries,0),norm:rows.reduce((n,r)=>n+r.norm,0)};
+ return {from,to,rows,daily,undated,...volumeTotals(rows),entries:rows.reduce((n,r)=>n+r.entries,0),norm:rows.reduce((n,r)=>n+r.norm,0)};
 }
 function csv(report) {
  const cell=x=>{
@@ -279,18 +297,19 @@ function csv(report) {
   if(typeof x==='string' && /^[=+@\-]/.test(value))value="'"+value;
   return '"'+value.replace(/"/g,'""')+'"';
  };
- const rows=[['Период',report.from,report.to],['Итог по видам работ'],['№','Работа','Записей','Количество','Норма','Количество × норма']];
- for(const r of report.rows)rows.push([r.id,r.name,r.entries,r.quantity,r.time,r.norm]);
- rows.push(['Всего записей',report.entries],['Итого по нормам',report.norm],[],['По дням'],['Дата','№','Работа','Количество','Норма','Количество × норма']);
- for(const day of report.daily)for(const r of day.rows)rows.push([day.date,r.id,r.name,r.quantity,r.time,r.norm]);
+ const rows=[['Период',report.from,report.to],['Итог по видам работ'],['№','Работа','Записей','Введено','Учёт, ед.','Вес единицы, кг','Объём, т','Норма','Учёт × норма']];
+ for(const r of report.rows)rows.push([r.id,r.name,r.entries,r.quantity,r.units,r.unitKg,r.tonnes,r.time,r.norm]);
+ rows.push(['Всего записей',report.entries],['Итого по нормам',report.norm],['Общий объём работ, т (оценка)',report.tonnes],['Записей без указанного веса',report.unweighed],['Старых записей без даты, вне периода',report.undated],['Правило №22/23','Каждая запись: округлить вверх (ящики × 375 / 300). Тоннаж без округления: ящики × 375 / 1000.'],['Примечание','Средний вес диапазона; один груз учитывается отдельно в каждой операции.'],[],['По дням'],['Дата','№','Работа','Введено','Учёт, ед.','Вес единицы, кг','Объём, т','Норма','Учёт × норма']);
+ for(const day of report.daily)for(const r of day.rows)rows.push([day.date,r.id,r.name,r.quantity,r.units,r.unitKg,r.tonnes,r.time,r.norm]);
  return '\uFEFF'+rows.map(row=>row.map(cell).join(';')).join('\r\n');
 }
 function syncRows(data) {
  return normalize(data).filter(i=>i.needsFullUpdate || i.values.length>i.syncedLength).map(i=>{
-  const values=i.needsFullUpdate ? i.values : i.values.slice(i.syncedLength);
+  const raw=i.needsFullUpdate ? i.values : i.values.slice(i.syncedLength);
+  const values=raw.map(v=>accounted(i,v));
   return {id:i.id,name:i.name,time:i.time,price:values.join('+'),quantity:sum(values),isFullUpdate:i.needsFullUpdate};
  });
 }
-const api={validDate,today,offset,week,normalize,fresh,quantity,change,remove,sum,report,csv,syncRows};
+const api={validDate,today,offset,week,normalize,fresh,quantity,change,remove,sum,averageWeightKg,isBoxTask,accounted,volume,volumeTotals,report,csv,syncRows};
 root.ShopDaily=api;if(typeof module!=='undefined' && module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

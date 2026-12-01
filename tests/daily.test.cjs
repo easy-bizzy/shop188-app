@@ -60,6 +60,37 @@ test('quantity corrections and deletions send full totals to legacy sync, dates 
  let n=core.normalize([{...legacy[0],syncedLength:2}]);n=core.change(n,1,0,5,null);eq(core.syncRows(n)[0].quantity,25);eq(core.syncRows(n)[0].isFullUpdate,true);
  n=core.remove(n,1,1);n=core.remove(n,1,0);eq(core.syncRows(n)[0].quantity,0);eq(core.syncRows(n)[0].isFullUpdate,true);
 });
+
+test('range midpoint gives tonnes and unknown weights stay explicit',()=>{
+ let n=core.change(core.fresh(),1,null,10,'2026-12-01');n=core.change(n,24,null,4,'2026-12-01');
+ const r=core.report(n,'2026-12-01','2026-12-01');eq(r.tonnes,1.55);eq(r.unweighed,1);eq(r.rows[0].unitKg,155);eq(r.rows[1].tonnes,null);eq(r.daily[0].tonnes,1.55);
+});
+test('both box tasks use exact 375 kg and ceil norm units without inflating tonnes',()=>{
+ for(const id of [22,23]){const n=core.change(core.fresh(),id,null,10,'2026-12-01');const r=core.report(n,'2026-12-01','2026-12-01');
+  eq(r.rows[0].quantity,10);eq(r.rows[0].units,13);eq(r.rows[0].tonnes,3.75);eq(r.rows[0].norm,13*n.find(t=>t.id===id).time);eq(n.find(t=>t.id===id).values,[10]);
+ }
+});
+test('rounding is per saved operation, never repeated on daily or period totals',()=>{
+ let n=core.change(core.fresh(),23,null,1,'2026-12-01');n=core.change(n,23,null,1,'2026-12-01');n=core.change(n,23,null,4,'2026-12-02');
+ const r=core.report(n,'2026-12-01','2026-12-02');eq(r.rows[0].quantity,6);eq(r.rows[0].units,9);eq(r.tonnes,2.25);eq(r.daily.map(d=>d.rows[0].units),[4,5]);
+});
+test('old actual box quantities survive migration, export and reload without double conversion',()=>{
+ const raw=[{id:23,name:'10-300 Укладка',time:0.25,values:[10],dates:['2026-12-01'],syncedLength:1}];
+ const n=core.normalize(raw);eq(n[0].values,[10]);eq(n[0].needsFullUpdate,true);eq(core.syncRows(n)[0].quantity,13);eq(core.syncRows(n)[0].isFullUpdate,true);
+ const synced=core.normalize([{...n[0],needsFullUpdate:false}]);eq(core.syncRows(synced),[]);eq(core.report(core.normalize(JSON.parse(JSON.stringify(synced))),'2026-12-01','2026-12-01').rows[0].units,13);
+ eq(raw[0].values,[10]);assert(!('countingRule' in raw[0]));
+});
+test('box edit/delete adjusts tonnes, units and Google replacement consistently',()=>{
+ let n=core.change(core.fresh(),22,null,10,'2026-12-01');n=core.change(n,22,0,4,'2026-12-01');
+ eq(core.report(n,'2026-12-01','2026-12-01').rows[0].units,5);eq(core.report(n,'2026-12-01','2026-12-01').tonnes,1.5);eq(core.syncRows(n)[0].price,'5');
+ n=core.remove(n,22,0);eq(core.syncRows(n)[0].quantity,0);eq(core.report(n,'2026-12-01','2026-12-01').tonnes,0);
+});
+test('box tonnes exclude undated and out-of-period records and CSV keeps entered and accounted counts',()=>{
+ const n=core.normalize([{id:23,name:'10-300 Укладка',time:0.25,values:[10,20,30],dates:['2026-12-01',null,'2026-12-02']}]);
+ const r=core.report(n,'2026-12-01','2026-12-01');eq(r.tonnes,3.75);eq(r.undated,1);eq(r.entries,1);
+ const csv=core.csv(r);assert(csv.includes('"10";"13";"375";"3,75"'));assert(csv.includes('Общий объём работ'));assert(csv.includes('Старых записей без даты'));
+});
+
 return tests;
 
 })();

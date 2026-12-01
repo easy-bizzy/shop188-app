@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Нормы цеха 188 — дневной учёт</title><meta name="theme-color" content="#3353c7"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><link rel="stylesheet" href="daily.css">
 </head><body><main class="container">
-<header class="hero"><div class="hero-top"><div class="app-mark" aria-hidden="true">188<span>ЦЕХ</span></div><div><p class="eyebrow">КАЖДЫЙ ДЕНЬ В ПОРЯДКЕ</p><h1>Нормы цеха 188</h1><p class="hero-subtitle">Сделали → записали → подвели итоги</p></div></div><div id="status" role="status"></div><small>Версия 3.1 · Данные сохраняются на этом устройстве</small></header>
+<header class="hero"><div class="hero-top"><div class="app-mark" aria-hidden="true">188<span>ЦЕХ</span></div><div><p class="eyebrow">КАЖДЫЙ ДЕНЬ В ПОРЯДКЕ</p><h1>Нормы цеха 188</h1><p class="hero-subtitle">Сделали → записали → подвели итоги</p></div></div><div id="status" role="status"></div><small>Версия 3.2 · Данные сохраняются на этом устройстве</small></header>
 <nav class="quick-nav" aria-label="Разделы"><a href="#day-panel"><span aria-hidden="true">＋</span> Записи</a><a href="#report-panel"><span aria-hidden="true">▥</span> Отчёт</a><a href="#backup-panel"><span aria-hidden="true">↧</span> Копия</a></nav>
 <div id="notice" role="alert" hidden></div>
 <div id="update" hidden class="panel"><p>Обновление скачано. Сохраните резервную копию перед установкой.</p><button id="apply-update">Сохранить копию и обновить</button></div>
@@ -22,6 +22,6 @@
 </section>
 <section class="panel backup-controls" id="backup-panel"><div class="section-title"><span class="section-icon" aria-hidden="true">↧</span><div><p class="eyebrow">ИСТОРИЯ ПОД РУКОЙ</p><h2>Данные и резервные копии</h2></div></div>
 <p>История хранится по дням. Для новой недели ничего очищать не нужно.</p><div class="buttons"><button id="backup">Скачать резервную копию</button><label class="file-button">Восстановить из файла<input id="restore" type="file" accept=".json,application/json"></label></div>
-<details><summary>Google Таблица — общие суммы</summary><p>Существующая таблица принимает общие суммы без разбивки по датам. Дневная история и отчёты доступны здесь, без интернета.</p><p id="sync-count"></p><button id="sync">Отправить общие суммы в Google</button></details>
+<details><summary>Google Таблица — общие суммы</summary><p>Таблица принимает общие суммы без дат. №22/23 отправляются в учётных единицах по 300 кг; исходное количество ящиков сохраняется здесь. Дневная история и отчёты доступны здесь, без интернета.</p><p id="sync-count"></p><button id="sync">Отправить общие суммы в Google</button></details>
 </section></div></main>
 <script src="daily-core.js"></script><script src="daily-storage.js"></script><script src="daily-app.js"></script></body></html>
