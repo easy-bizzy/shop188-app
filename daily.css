@@ -92,10 +92,16 @@ td.num,th.num{text-align:right;white-space:nowrap}table .muted{font-size:11px}
  .quick-nav{margin:12px 0;top:5px}.quick-nav a{font-size:13px;padding:8px 4px}
  .panel{padding:18px;border-radius:19px}h2{font-size:19px}.section-title{gap:10px}.section-icon{width:39px;height:39px;border-radius:12px}
  .date-controls{gap:7px}.date-controls label{min-width:125px}.date-controls>button{padding:10px 12px}
+ .entry-controls .date-controls{display:grid;grid-template-columns:42px minmax(0,1fr) 42px}
+ .entry-controls .date-controls label{min-width:0}
+ .entry-controls #today{grid-column:1 / -1;min-height:38px;padding:8px}
  #cards{grid-template-columns:1fr;gap:12px;margin-top:14px}.card{padding:18px}.card>h3{min-height:0}
  .card>.muted{margin-bottom:13px}.input-group input{width:110px}.input-group button{min-width:100px}
  .report-controls button{flex:1 1 40%;font-size:13px}.backup-controls .buttons{align-items:stretch}.backup-controls .buttons>*{flex:1 1 100%}
- th,td{padding:10px 8px}table{font-size:12px}.table-wrap{margin-left:-5px;margin-right:-5px}
+ th,td{padding:10px 6px;overflow-wrap:anywhere}table{font-size:12px;table-layout:fixed}
+ th.num,td.num{white-space:normal}th{font-size:10px;line-height:1.35}
+ th:first-child{width:36%}th:nth-child(2){width:22%}th:nth-child(3){width:16%}th:nth-child(4){width:26%}
+ .table-wrap{margin-left:-5px;margin-right:-5px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button{transition:none}}
 @media print{

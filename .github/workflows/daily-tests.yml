@@ -5,16 +5,6 @@ on:
 permissions:
   contents: read
 jobs:
-  cancel-obsolete-check:
-    if: github.ref == 'refs/heads/feature/offline-daily-reports'
-    runs-on: ubuntu-24.04
-    permissions:
-      actions: write
-    steps:
-      - name: Stop superseded stalled test
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh run cancel 46559370988 --repo easy-bizzy/shop188-app || true
   test:
     timeout-minutes: 10
     runs-on: ubuntu-24.04
