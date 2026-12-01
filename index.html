@@ -1,25 +1,26 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Нормы цеха 188 — дневной учёт</title><meta name="theme-color" content="#1976D2"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><link rel="stylesheet" href="daily.css">
+<title>Нормы цеха 188 — дневной учёт</title><meta name="theme-color" content="#3353c7"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><link rel="stylesheet" href="daily.css">
 </head><body><main class="container">
-<header><h1>Нормы цеха 188</h1><p>Дневной учёт и отчёты</p><div id="status" role="status"></div><small>Версия 3 · Данные сохраняются на этом устройстве</small></header>
+<header class="hero"><div class="hero-top"><div class="app-mark" aria-hidden="true">188<span>ЦЕХ</span></div><div><p class="eyebrow">КАЖДЫЙ ДЕНЬ В ПОРЯДКЕ</p><h1>Нормы цеха 188</h1><p class="hero-subtitle">Сделали → записали → подвели итоги</p></div></div><div id="status" role="status"></div><small>Версия 3.1 · Данные сохраняются на этом устройстве</small></header>
+<nav class="quick-nav" aria-label="Разделы"><a href="#day-panel"><span aria-hidden="true">＋</span> Записи</a><a href="#report-panel"><span aria-hidden="true">▥</span> Отчёт</a><a href="#backup-panel"><span aria-hidden="true">↧</span> Копия</a></nav>
 <div id="notice" role="alert" hidden></div>
 <div id="update" hidden class="panel"><p>Обновление скачано. Сохраните резервную копию перед установкой.</p><button id="apply-update">Сохранить копию и обновить</button></div>
 <div id="failure" hidden class="panel"><h2>Сохранение остановлено</h2><p id="failure-text"></p><p>Не очищайте данные браузера. Скачайте данные для восстановления.</p><button id="recovery">Скачать данные</button></div>
 <div id="workspace">
-<section class="panel entry-controls"><h2>Работа за день</h2><p><a href="#report-panel">Перейти к отчёту за период ↓</a></p>
+<section class="panel entry-controls" id="day-panel"><div class="section-title"><span class="section-icon" aria-hidden="true">＋</span><div><p class="eyebrow">ДНЕВНИК РАБОТЫ</p><h2>Что сделали сегодня?</h2></div></div><p class="section-hint">Можно выбрать любой день и добавить выполненную работу.</p>
 <div class="date-controls"><button id="previous-day" aria-label="Предыдущий день">←</button><label>Дата записи<input id="work-date" type="date" required></label><button id="next-day" aria-label="Следующий день">→</button><button id="today">Сегодня</button></div>
 <p id="day-heading"></p><button id="undated" hidden>Старые записи без даты</button><p id="legacy-note" hidden>Старая версия не сохраняла даты. Эти записи сохранены, но в отчёт за период не входят. Откройте «Записи» у работы и укажите дату каждой записи.</p>
 <label>Найти работу<input type="search" id="search" placeholder="Название или номер работы"></label>
 <div id="day-summary"></div></section>
 <section id="cards" aria-label="Виды работ"></section>
-<section class="panel" id="report-panel"><h2>Отчёт за период</h2>
+<section class="panel" id="report-panel"><div class="section-title"><span class="section-icon" aria-hidden="true">▥</span><div><p class="eyebrow">ВСЁ ПОСЧИТАНО</p><h2>Отчёт за период</h2></div></div>
 <div class="date-controls report-controls"><label>С<input id="report-from" type="date" required></label><label>По включительно<input id="report-to" type="date" required></label></div>
 <div class="buttons report-controls"><button id="report-day">Выбранный день</button><button id="report-week">Неделя выбранного дня</button><button id="report-build">Показать отчёт</button></div>
 <p id="report-range"></p><p id="report-warning"></p><div id="report-output"></div>
 <div class="buttons report-controls"><button id="csv" disabled>Скачать отчёт CSV / Excel</button><button id="print-report" disabled>Печать / PDF</button></div>
 </section>
-<section class="panel backup-controls"><h2>Данные и резервные копии</h2>
+<section class="panel backup-controls" id="backup-panel"><div class="section-title"><span class="section-icon" aria-hidden="true">↧</span><div><p class="eyebrow">ИСТОРИЯ ПОД РУКОЙ</p><h2>Данные и резервные копии</h2></div></div>
 <p>История хранится по дням. Для новой недели ничего очищать не нужно.</p><div class="buttons"><button id="backup">Скачать резервную копию</button><label class="file-button">Восстановить из файла<input id="restore" type="file" accept=".json,application/json"></label></div>
 <details><summary>Google Таблица — общие суммы</summary><p>Существующая таблица принимает общие суммы без разбивки по датам. Дневная история и отчёты доступны здесь, без интернета.</p><p id="sync-count"></p><button id="sync">Отправить общие суммы в Google</button></details>
 </section></div></main>

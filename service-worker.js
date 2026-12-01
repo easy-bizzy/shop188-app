@@ -1,4 +1,4 @@
-const CACHE_NAME='shop188-daily-v3';
+const CACHE_NAME='shop188-daily-v3-1';
 const FILES=['./','./index.html','./manifest.json','./icon.png','./daily.css','./daily-core.js','./daily-storage.js','./daily-app.js'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(FILES.map(url=>new Request(url,{cache:'reload'})))));

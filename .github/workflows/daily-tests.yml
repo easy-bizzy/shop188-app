@@ -5,7 +5,18 @@ on:
 permissions:
   contents: read
 jobs:
+  cancel-obsolete-check:
+    if: github.ref == 'refs/heads/feature/offline-daily-reports'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - name: Stop superseded stalled test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel 46559370988 --repo easy-bizzy/shop188-app || true
   test:
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -30,8 +41,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test real browser with network disabled
         run: |
-          node tests/offline-browser.cjs
-          node tests/upgrade-browser.cjs
+          timeout 120s node tests/offline-browser.cjs
+          timeout 120s node tests/upgrade-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
