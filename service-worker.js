@@ -1,5 +1,5 @@
-const CACHE_NAME='shop188-daily-v3-2';
-const FILES=['./','./index.html','./manifest.json','./icon.png','./daily.css','./daily-core.js','./daily-storage.js','./daily-app.js'];
+const CACHE_NAME='shop188-daily-v3-3';
+const FILES=['./','./index.html','./manifest.json','./loader-avatar.png','./loader-192.png','./loader-512.png','./favicon-loader.ico','./apple-touch-loader.png','./daily.css','./daily-core.js','./daily-storage.js','./daily-app.js'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(FILES.map(url=>new Request(url,{cache:'reload'})))));
 });
