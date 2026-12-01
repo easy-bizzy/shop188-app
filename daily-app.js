@@ -110,11 +110,12 @@ async function restore(file){
 async function updates(){
  if(window.AndroidFiles || !('serviceWorker' in navigator))return;
  let registration,applying=false;
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(applying)location.reload();else notice('Доступна новая версия. Закройте все окна приложения и откройте снова.');});
+ const controlledAtStart=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{$('update').hidden=true;if(applying)location.reload();else if(controlledAtStart)notice('Доступна новая версия. Закройте все окна приложения и откройте снова.');});
  try{
   registration=await navigator.serviceWorker.register('service-worker.js',{updateViaCache:'none'});
   const offer=()=>{$('update').hidden=!registration.waiting;};
-  const watch=worker=>worker?.addEventListener('statechange',()=>{if(worker.state==='installed')offer();});
+  const watch=worker=>worker?.addEventListener('statechange',()=>{if(worker.state==='installed'||worker.state==='activated')offer();});
   offer();watch(registration.installing);registration.addEventListener('updatefound',()=>watch(registration.installing));
   $('apply-update').onclick=()=>{
    try{

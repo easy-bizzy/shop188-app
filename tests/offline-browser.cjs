@@ -17,6 +17,9 @@ const server=http.createServer((req,res)=>{
   page.on('pageerror',e=>errors.push(e.message));
   const base='http://127.0.0.1:'+server.address().port;
   await page.goto(base);
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  await page.waitForFunction(()=>document.getElementById('update').hidden);
+  assert.doesNotMatch(await page.locator('#notice').innerText(),/Доступна новая версия/);
   const legacy=JSON.stringify([{id:1,name:'Укладка штабелером',time:0.28,values:[5],syncedLength:1}]);
   await page.evaluate(raw=>localStorage.setItem('shop188_data',raw),legacy);
   await page.reload();
